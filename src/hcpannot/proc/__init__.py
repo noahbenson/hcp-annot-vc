@@ -13,6 +13,7 @@ from .dorsal  import (
     dorsal_contours_plan,
     dorsal_contours_plan_meanrater,
     dorsal_contours_plan_meansub)
+from ..config import opt_data_path
 from .util import rigid_align_points
 
 contours_plans = {
@@ -63,8 +64,9 @@ def proc(contours_plan, **kw):
         those data are not already found, into which they are saved. This should
         be a directory, and the data are saved into subdirectories named
         `contours` at minimum and which will contain `traces`, `paths`,
-        `labels`, etc. Although this parameter is an optional named parameter,
-        it is required by the various plans and so must be provided.
+        `labels`, etc. The default value is Ellipsis, which means that the
+        value in `hcpannot.config.default_data_path` (which is `None` by
+        default). If `data_path` is `None`, then the current directory is used.
     overwrite : boolean or None, optional
         Whether to overwrite files when processing data. If `True`, then all
         processing is repeated and new files are exported. If `False`, then no
@@ -110,7 +112,6 @@ def proc(contours_plan, **kw):
         to each area.
     reports : dict
         A dictionary of reports generated (typically surface area).
-
     """
     from .core import (
         traces_plan, fsaverage_traces_plan, paths_plan,
@@ -122,7 +123,7 @@ def proc(contours_plan, **kw):
         if 'region' not in kw:
             kw['region'] = contours_plan
         contours_plan = cp
-    data_path = kw['data_path']
+    data_path = opt_data_path(kw)
     contours_data = contours_plan(**kw)
     traces_data = traces_plan(nested_data=contours_data, data_path=data_path)
     fsatraces_data = fsaverage_traces_plan(
@@ -183,7 +184,6 @@ def allproc(contours_plan, **kw):
                     paths = data['paths']
                     labels = data['labels']
                     reports = data['reports']
-                    fstraces = data['fsaverage_traces']
                 except Exception as e:
                     error = str(e)
                 t1 = time()
@@ -232,7 +232,7 @@ def proc_meanrater(contours_plan, **kw):
     reg = kw.get('region', None)
     if isinstance(reg, str) and not reg.endswith('_meanrater'):
         kw['region'] = reg + '_meanrater'
-    data_path = kw['data_path']
+    data_path = opt_data_path(kw)
     # Run and nest the plans.
     contours_data = contours_plan(**kw)
     traces_data = traces_plan(nested_data=contours_data, data_path=data_path)
@@ -329,7 +329,7 @@ def proc_meansub(contours_plan, **kw):
     reg = kw.get('region', None)
     if isinstance(reg, str) and not reg.endswith('_meansub'):
         kw['region'] = reg + '_meansub'
-    data_path = kw['data_path']
+    data_path = opt_data_path(kw)
     # Run and nest the plans.
     contours_data = contours_plan(**kw)
     traces_data = traces_plan(nested_data=contours_data, data_path=data_path)

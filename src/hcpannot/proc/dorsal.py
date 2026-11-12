@@ -124,7 +124,8 @@ def calc_extended_contours(rater, contours, chirality, v3d_contour):
     return (contours, ext_contours)
 @pimms.calc('normalized_contours', 'boundaries')
 def calc_normalized_contours(sid, hemisphere, chirality, rater,
-                             preproc_contours, ext_contours):
+                             preproc_contours, ext_contours,
+                             flip_V3ab=None):
     """Normalizes the raw contours and converts them into path-traces.
     """
     v3ab_outer = ext_contours['V3ab_outer']
@@ -132,9 +133,9 @@ def calc_normalized_contours(sid, hemisphere, chirality, rater,
     ips0_outer = ext_contours['IPS0_outer']
     lo1_outer  = ext_contours['LO1_outer']
     v3d = preproc_contours['V3d']
-    # Start with the V3ab_outer contour:                                                                                                                         
-    # It starts at the end of V3d and intersects V3d somewhere; find that                                                                                        
-    # intersection first.                                                                                                                                        
+    # Start with the V3ab_outer contour:
+    # It starts at the end of V3d and intersects V3d somewhere; find that
+    # intersection first.
     (ii_v3ab, ii_v3d, pts) = cross_isect_2D(v3ab_outer, v3d[:,:-1])
     if len(ii_v3ab) == 2 and ii_v3ab[0] == 0:
         # We can fix this case--the rater just clicked on the initial point.
@@ -149,9 +150,9 @@ def calc_normalized_contours(sid, hemisphere, chirality, rater,
         ii_v3ab = [v3ab_outer.shape[1] - 2]
     elif len(ii_v3ab) != 1:
         raise RuntimeError(f"{len(ii_v3ab)} V3ab-outer/V3-dorsal intersections")
-    # We can make the V3ab boundary from this.                                                                                                                   
+    # We can make the V3ab boundary from this.
     v3ab_outer = np.hstack([v3ab_outer[:, :ii_v3ab[0]+1], pts])
-    v3ab_bound = np.hstack([v3ab_outer, pts, v3d[:, ii_v3d[0]+1:]])
+    v3ab_bound = np.hstack([v3ab_outer, v3d[:, ii_v3d[0]+1:]])
     # IPS0 has to intersect with V3ab in 2 places; easiest way here is to find
     # the closest points to the start and end. The ips0_outer contour is from
     # the ext_contours, so we clip it first.
@@ -202,14 +203,14 @@ def calc_normalized_contours(sid, hemisphere, chirality, rater,
         # We use -2 to avoid the extended contour.
         (pts, ii_out) = seg_nearest(outer_seg, lo1_outer[:,-2], argmin=1)
         ii_out = [int(ii_out.item())]
-    # We just want the first of these; we ignore the rest.                                                                                                       
+    # We just want the first of these; we ignore the rest.
     (ii_lo1, ii_out) = (ii_lo1[0], ii_out[0])
     lo1_outer = np.hstack([lo1_outer[:, :ii_lo1+1], pts[:,[0]]])
     lo1_bound = np.hstack(
         [v3d[:, :ii_v3d[0]+1],
          np.fliplr(outer[:, ii_out+1:]),
          np.fliplr(lo1_outer)])
-    # Last, we just need to divide V3ab up into V3a and V3b.                                                                                                     
+    # Last, we just need to divide V3ab up into V3a and V3b.
     (ii_in, ii_ab, pts) = find_crossings(v3ab_inner, v3ab_bound)
     if len(ii_in) != 2:
         raise RuntimeError(f"{len(ii_in)} V3ab-outer/V3ab-inner intersections")
@@ -237,7 +238,20 @@ def calc_normalized_contours(sid, hemisphere, chirality, rater,
         v3b_bound = np.hstack(
             [v3ab_inner,
              v3ab_bound[:, ii_ab[1]+1:ii_ab[0]+1]])
-    # Put these all together and return.                                                                                                                         
+    # V3a and V3b might still be swapped, so we check which of the two has the
+    # farthest average distance from the start of V3d.
+    refpt = lo1_outer[:, [-1]]
+    v3a_lo1_dist = np.mean(np.sum((v3a_bound - refpt)**2, axis=0))
+    v3b_lo1_dist = np.mean(np.sum((v3b_bound - refpt)**2, axis=0))
+    if v3a_lo1_dist < v3b_lo1_dist:
+        (v3a_bound, v3b_bound) = (v3b_bound, v3a_bound)
+    # At this point, there's just a handful of subjects who fail to process
+    # because the v3a and v3b contours are flipped. We can go ahead and correct
+    # them by hand here.
+    if flip_V3ab is not None:
+        if (rater, sid, hemisphere) in tuple(map(tuple, flip_V3ab)):
+            (v3a_bound, v3b_bound) = (v3b_bound, v3a_bound)
+    # Put these all together and return.
     contours = {}
     contours['V3ab_outer'] = v3ab_outer
     contours['V3ab_inner'] = v3ab_inner
@@ -249,7 +263,7 @@ def calc_normalized_contours(sid, hemisphere, chirality, rater,
         'IPS0': ips0_bound,
         'LO1': lo1_bound}
     if chirality == 'lh':
-        # Make the boundaries counter-clockwise.                                                                                                                 
+        # Make the boundaries counter-clockwise.
         bounds = {k: np.fliplr(v) for (k,v) in bounds.items()}
     bounds = {k: fix_polygon(b) for (k,b) in bounds.items()}
     return (contours, bounds)

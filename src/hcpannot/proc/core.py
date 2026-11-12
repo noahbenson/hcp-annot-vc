@@ -15,6 +15,7 @@ import pimms
 
 from ..config import (
     procdata,
+    opt_data_path,
     to_data_path,
     cortex,
     labelkey,
@@ -76,7 +77,7 @@ def calc_parse_chirality(hemisphere):
     """
     return ny.to_hemi_str(hemisphere.split('_')[0])
 @pimms.calc('contours')
-def calc_load_contours(rater, sid, chirality, data_path, region):
+def calc_load_contours(rater, sid, chirality, region, data_path=Ellipsis):
     """Load the contours for a rater, subject, and hemisphere.
     
     Parameters
@@ -99,6 +100,7 @@ def calc_load_contours(rater, sid, chirality, data_path, region):
         A persistent dictionary of contours; the keys are the contour names,
         and the values are the clicked points in the flatmaps.
     """
+    data_path = opt_data_path(data_path)
     contour_filenames = procdata(region, 'contours')
     contours = load_contours(
         rater, sid, chirality, contour_filenames,
@@ -187,8 +189,8 @@ def calc_fsaverage_flatmap(cortex, fsaverage_mapproj):
     """
     return (ny.to_flatmap(fsaverage_mapproj, cortex),)
 @pimms.calc('contours')
-def calc_meanrater_contours(sid, chirality, data_path, region,
-                            io_options, npoints=500, min_raters=3,
+def calc_meanrater_contours(sid, chirality, region, io_options,
+                            data_path=Ellipsis, npoints=500, min_raters=3,
                             source_raters=None, rater=meanrater):
     """Load or calculate the contours for the mean rater.
     
@@ -221,6 +223,7 @@ def calc_meanrater_contours(sid, chirality, data_path, region,
     """
     rater0 = rater
     h = chirality
+    data_path = opt_data_path(data_path)
     overwrite = io_options.get('overwrite', None)
     if source_raters is None:
         source_raters = procdata(region, 'raters')
@@ -268,8 +271,8 @@ def calc_meanrater_contours(sid, chirality, data_path, region,
             **io_options)
     return (contours,)
 @pimms.calc('contours')
-def calc_meansub_contours(rater, chirality, data_path,
-                          region, io_options, npoints=500,
+def calc_meansub_contours(rater, chirality, region, io_options,
+                          data_path=Ellipsis, npoints=500,
                           source_sids=None, sid=None):
     """Load or calculate the contours for the mean rater.
     
@@ -308,6 +311,7 @@ def calc_meansub_contours(rater, chirality, data_path,
     if sid is None:
         sid = meansid
     sid0 = sid
+    data_path = opt_data_path(data_path)
     # We first want to try to load them.
     contour_filenames = procdata(region, 'contours')
     contours_path = data_path / 'contours'
@@ -586,12 +590,13 @@ fwdplan_labels = pimms.plan(
 
 # Loading/processing ----------------------------------------------------------
 @pimms.calc('traces')
-def calc_fwdtraces(rater, sid, chirality, data_path,
-                   nested_data, io_options, region):
+def calc_fwdtraces(rater, sid, chirality, nested_data, io_options, region,
+                   data_path=Ellipsis):
     """Either loads the trace data from the filesystem or retrieves it from the
     `nested_data` plan-data object.
     """
     h = chirality
+    data_path = opt_data_path(data_path)
     overwrite = io_options['overwrite']
     traces_path = data_path / 'traces'
     traces = None
@@ -613,9 +618,9 @@ def calc_fwdtraces(rater, sid, chirality, data_path,
                 **io_options)
     return (traces,)
 @pimms.calc('fsaverage_traces')
-def calc_fsaverage_traces(rater, sid, chirality, data_path,
+def calc_fsaverage_traces(rater, sid, chirality,
                           nested_data, io_options, region,
-                          npoints=500):
+                          data_path=Ellipsis, npoints=500):
     """Either loads the fsaverage-aligned trace data from the filesystem or
     retrieves it from the `nested_data` plan-data object.
 
@@ -641,6 +646,7 @@ def calc_fsaverage_traces(rater, sid, chirality, data_path,
         consist of 500 evenly-spaced points.
     """
     h = chirality
+    data_path = opt_data_path(data_path)
     overwrite = io_options['overwrite']
     traces_path = data_path / 'fsaverage_traces'
     fsa_traces = None
@@ -673,8 +679,9 @@ def calc_fsaverage_traces(rater, sid, chirality, data_path,
                 **io_options)
     return (fsa_traces,)
 @pimms.calc('fsnative_traces')
-def calc_fsnative_traces(region, rater, sid, chirality, data_path,
+def calc_fsnative_traces(region, rater, sid, chirality, 
                          nested_data, io_options,
+                         data_path=Ellipsis,
                          fsnative_isflipped=None,
                          npoints=500):
     """Either loads the fsnative trace data that has been rigidly aligned from
@@ -711,6 +718,7 @@ def calc_fsnative_traces(region, rater, sid, chirality, data_path,
     """
     h = chirality
     overwrite = io_options['overwrite']
+    data_path = opt_data_path(data_path)
     traces_path = data_path / 'fsnative_traces'
     fsn_traces = None
     if overwrite is not True:
@@ -761,11 +769,12 @@ def calc_fsnative_traces(region, rater, sid, chirality, data_path,
                 **io_options)
     return (fsn_traces,)
 @pimms.calc('paths')
-def calc_paths(rater, sid, chirality, data_path,
-               nested_data, cortex, io_options, region):
+def calc_paths(rater, sid, chirality, nested_data, cortex, io_options, region,
+               data_path=Ellipsis):
     """Either loads or calculates (and saves) then returns the paths from the
     (loaded or calculated) path-traces.
     """
+    data_path = opt_data_path(data_path)
     h = chirality
     overwrite = io_options['overwrite']
     paths_path = data_path / 'paths'
@@ -792,12 +801,14 @@ def calc_paths(rater, sid, chirality, data_path,
                 **io_options)
     return (paths,)
 @pimms.calc('labels', 'label_weights')
-def calc_labels(rater, sid, chirality, data_path,
+def calc_labels(rater, sid, chirality,
                 nested_data, io_options, region,
+                data_path=Ellipsis,
                 labelkey=labelkey):
     """Either loads or calculates (and saves) then returns the labels from the
     (loaded or calculated) paths.
     """
+    data_path = opt_data_path(data_path)
     h = chirality
     overwrite = io_options['overwrite']
     labels_path = data_path / 'labels'
@@ -854,12 +865,14 @@ def calc_labels(rater, sid, chirality, data_path,
                 **io_options)
     return (lbl, ws)
 @pimms.calc('reports')
-def calc_reports(rater, sid, chirality, data_path,
+def calc_reports(rater, sid, chirality,
                  nested_data, io_options, region,
+                 data_path=Ellipsis,
                  labelkey=labelkey):
     """Either loads or calculates (and saves) then returns the surface area
     reports from the (loaded or calculated) labels.
     """
+    data_path = opt_data_path(data_path)
     h = chirality
     overwrite = io_options['overwrite']
     reports_path = data_path / 'reports'
@@ -924,7 +937,7 @@ reports_plan = pimms.plan(
 # Means ########################################################################
 
 def export_means(sid, h,
-                 data_path='.',
+                 data_path=Ellipsis,
                  raters=None,
                  npoints=500,
                  overwrite=True,
@@ -991,6 +1004,7 @@ def export_means(sid, h,
                 vc_input_traces
         else:
             raise ValueError(f"unrecognized mean traces: {vc_input_traces}")
+    data_path = opt_data_path(data_path)
     contours_path = data_path / 'contours'
     # First, check if these data already exist (if we're not overwriting).
     if not overwrite and data_path.is_dir():
@@ -1052,7 +1066,7 @@ def export_means(sid, h,
 
 def export_images(rater, sid, h,
                   save_path='.',
-                  data_path=None,
+                  data_path=Ellipsis,
                   vc_plan='ventral',
                   vc_contours='ventral',
                   overwrite=True,
@@ -1095,7 +1109,7 @@ def export_images(rater, sid, h,
     """
     from ..interface import subject_data
     # If load path isn't provided, we guess it.
-    data_path = Path() if data_path is None else Path(data_path)
+    data_path = opt_data_path(data_path)
     contours_load_path = data_path / 'contours'
     labels_load_path = data_path / 'labels'
     if isinstance(vc_contours, str):

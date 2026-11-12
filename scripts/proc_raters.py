@@ -35,6 +35,14 @@ if region not in ('ventral', 'dorsal'):
 
 # Make the job list.
 opts = dict(data_path=data_path, overwrite=overwrite)
+# If this is dorsal, we need to exclude some subjects by hend:
+if region == 'dorsal':
+    opts['flip_V3ab'] = (
+        ('R7', 429040, 'lh'),
+        ('R7', 833249, 'lh'), 
+        ('R9', 901442, 'lh'),
+        ('R7', 826353, 'rh'),
+        ('R7', 195041, 'rh'))
 def call_allproc(sid, h):
     return allproc(region, rater=raters, sid=sid, hemisphere=h, **opts)
 def firstarg(a, b):

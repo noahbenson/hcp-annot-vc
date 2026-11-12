@@ -1,12 +1,28 @@
-version: '3'
 services:
    hcp-annotate:
       build: .
       ports:
-         - "8888:8888"
+         - "${HCPANNOT_PORT:-8888}:8888"
       volumes:
          - ${PWD}/.git:/home/jovyan/.extgit
          - ${PWD}:/home/jovyan/ext
          - ${PWD}/docker/local_cache:/data
+         - ${HCP_SUBJECTS_DIR:-./docker/local_cache/hcp/subjects}:/cache/hcp/subjects
+         - ${HCP_METADATA_PATH:-./docker/local_cache/hcp/meta}:/cache/hcp/meta
+         - ${HCP_LINES_PATH:-./docker/local_cache/hcp/lines}:/cache/hcp/lines
+         - ${SUBJECTS_DIR:-./docker/local_cache/freesurfer}:/cache/freesurfer
       environment:
          - DOCKER_STACKS_JUPYTER_CMD=lab
+         - HCPANNOT_DATA_BRANCH=/repo/data
+         - HCPANNOT_DATA_PATH=/data/hcp/annot/vc
+         - HCP_SUBJECTS_DIR=/cache/hcp/subjects
+         - HCP_METADATA_PATH=/cache/hcp/meta
+         - HCP_LINES_PATH=/cache/hcp/lines
+         - HCP_DEFAULT_ALIGNMENT=${HCP_DEFAULT_ALIGNMENT}
+         - HCP_CREDENTIALS=${HCP_CREDENTIALS}
+         - HCP_KEY=${HCP_KEY}
+         - HCP_SECRET=${HCP_SECRET}
+         - HCP_AUTO_PATH=${HCP_AUTO_PATH}
+         - HCP_RETINOTOPY_CACHE_PATH=${HCP_RETINOTOPY_CACHE_PATH}
+         - HCP_AUTO_DEFAULT_ALIGNMENT=${HCP_AUTO_DEFAULT_ALIGNMENT}
+         - NPYTHY_DATA_CACHE_ROOT=${NPYTHY_DATA_CACHE_ROOT}

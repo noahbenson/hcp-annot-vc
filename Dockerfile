@@ -19,11 +19,14 @@ RUN rm -rf /home/$NB_USER/.jupyter
 RUN rm -rf "$HOME"/hcpannot
 # Also delete the open_me.ipynb notebook.
 RUN rm -rf "$HOME"/open_me.ipynb
+# Also the ipython startup script.
+RUN rm -f "$HOME"/.ipython/profile_default/startup/ipython-startup.py
 
 USER root
 # Make a directory for the repos.
-RUN mkdir -p /repo && chown $NB_USER /repo
-RUN mkdir -p /data && chown $NB_USER /data
+RUN mkdir -p /repo  && chown $NB_USER /repo
+RUN mkdir -p /data  && chown $NB_USER /data
+RUN mkdir -p /cache && chown $NB_USER /cache
 # We also want to install R and lme4 for use with our data.
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
@@ -34,10 +37,14 @@ RUN wget -q -O /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc \
  && apt-get update \
  && apt-get install -y --no-install-recommends r-base r-base-dev
 RUN R -e 'install.packages("lme4", repos="http://cran.us.r-project.org")'
+# We also want to install rsync...
+RUN apt-get install -y --no-install-recommends rsync
 
 USER $NB_USER
 # We need to install pytorch.
 RUN pip install torch
+# And upgrade a few things...
+RUN pip install --upgrade 'bottleneck >= 1.3.6' 'numexpr >= 2.8.4'
 # And we need to put the the hcpannot library inside of this image--both the
 # data and the analysis library.
 RUN cd /repo \

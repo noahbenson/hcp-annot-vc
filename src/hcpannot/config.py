@@ -27,6 +27,7 @@ default_grid = (
 # The path that we load images from by default. We want to use an environment
 # variable if possible, otherwise we default to /data.
 default_load_path = os.environ.get('HCPANNOT_LOAD_PATH', '/data')
+default_data_path = os.environ.get('HCPANNOT_DATA_PATH', None)
 default_osf_url   = os.environ.get('HCPANNOT_OSF_URL', 'osf://tery8/')
 # The HCP Retinotopy subjects:
 subject_list = np.array(
@@ -379,6 +380,27 @@ def procdata(region, step):
 ################################################################################
 # Input/Output Configuration
 
+def opt_data_path(data_path, /):
+    """Given a set of keyword arguments that may contain `data_path`, extracts
+    the `data_path` option and returns it.
+
+    If the `data_path` is `Ellipsis`, then the
+    `hcpannot.config.default_data_path` value is used. If `data_path` is `None`,
+    then the current directory is used. Otherwise, `data_path` must be a string
+    or a `pathlib.Path` object.
+
+    If `data_path` is not included in the keyword arguments, then the detault
+    value is `Ellipsis`.
+    """
+    from collections.abc import Mapping
+    from pathlib import Path
+    if isinstance(data_path, Mapping):
+        data_path = data_path.get('data_path', Ellipsis)
+    if data_path is Ellipsis:
+        data_path = default_data_path
+    if data_path is None:
+        return Path()
+    return Path(data_path)
 def to_data_path(rater, sid, base_path=None, *,
                  mkdir=False, mkdir_mode=0o775,
                  expanduser=True, expandvars=True):
@@ -408,6 +430,8 @@ def to_data_path(rater, sid, base_path=None, *,
     if rater is not None and not isinstance(rater, str):
         raise ValueError(
             f"to_data_path argument rater ({rater}) must be a str or None")
+    if base_path is Ellipsis:
+        base_path = default_data_path
     if not (base_path is None or
             isinstance(base_path, str) or
             isinstance(base_path, Path)):
