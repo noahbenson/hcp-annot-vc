@@ -80,7 +80,7 @@ def bootstrap_calculate_icc_for_all(long_twin_df, surface_area_df, n_samples, n_
     if save_path is not None and os.path.exists(save_path):
         return pd.read_hdf(save_path)
     else:
-        np.random.seed(0) # For reproducible results
+        random.seed(0) # For reproducible results (sample_with_condition uses random.choices)
         sampled_surface_area_df = surface_area_df[['sid', f'lh_{roi}_percent',f'rh_{roi}_percent']]
         filtered_df = filter_nan_and_unrelated_pairs(long_twin_df, sampled_surface_area_df)
         twin_icc_df = pd.DataFrame({})
